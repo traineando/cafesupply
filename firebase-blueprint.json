@@ -1,0 +1,150 @@
+{
+  "entities": {
+    "Product": {
+      "title": "Product",
+      "description": "A product available in the catalog",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string", "description": "Product name" },
+        "price": { "type": "number", "description": "Price in EUR" },
+        "category": { "type": "string", "description": "Category name" },
+        "unit": { "type": "string", "description": "Sales unit (e.g. Box 1000pcs)" },
+        "image": { "type": "string", "description": "Image URL" },
+        "description": { "type": "string", "description": "Product description" },
+        "variants": { 
+          "type": "array", 
+          "items": { 
+            "type": "object",
+            "properties": {
+              "name": { "type": "string" },
+              "options": { "type": "array", "items": { "type": "string" } }
+            }
+          }
+        },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["name", "price", "category", "unit", "image"]
+    },
+    "VariantType": {
+      "title": "VariantType",
+      "description": "Types of variants available for products",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" },
+        "options": { "type": "array", "items": { "type": "string" } }
+      },
+      "required": ["name", "options"]
+    },
+    "Order": {
+      "title": "Order",
+      "description": "A customer order",
+      "type": "object",
+      "properties": {
+        "clientName": { "type": "string" },
+        "clientEmail": { "type": "string" },
+        "clientPhone": { "type": "string" },
+        "deliveryAddress": { "type": "string" },
+        "billingAddress": { "type": "string" },
+        "paymentMethod": { "type": "string" },
+        "items": { "type": "array", "items": { "type": "object" } },
+        "subtotal": { "type": "number" },
+        "shipping": { "type": "number" },
+        "total": { "type": "number" },
+        "status": { "type": "string" },
+        "payment_status": { "type": "string" },
+        "date": { "type": "string", "format": "date-time" }
+      },
+      "required": ["clientName", "items", "total", "status", "payment_status", "date"]
+    },
+    "User": {
+      "title": "User",
+      "description": "User profile and preferences",
+      "type": "object",
+      "properties": {
+        "clientName": { "type": "string" },
+        "clientEmail": { "type": "string" },
+        "clientPhone": { "type": "string" },
+        "deliveryAddress": { "type": "string" },
+        "billingAddress": { "type": "string" },
+        "role": { "type": "string" },
+        "updatedAt": { "type": "string", "format": "date-time" }
+      }
+    },
+    "Setting": {
+      "title": "Setting",
+      "description": "App configuration and appearance",
+      "type": "object",
+      "properties": {
+        "key": { "type": "string" },
+        "value": { "type": "string" }
+      },
+      "required": ["key", "value"]
+    },
+    "Category": {
+      "title": "Category",
+      "description": "Product category",
+      "type": "object",
+      "properties": {
+        "name": { "type": "string" }
+      },
+      "required": ["name"]
+    },
+    "Notification": {
+      "title": "Notification",
+      "description": "A notification for a user",
+      "type": "object",
+      "properties": {
+        "userId": { "type": "string" },
+        "orderId": { "type": "string" },
+        "title": { "type": "string" },
+        "message": { "type": "string" },
+        "status": { "type": "string" },
+        "read": { "type": "boolean" },
+        "createdAt": { "type": "string", "format": "date-time" }
+      },
+      "required": ["userId", "title", "message", "read", "createdAt"]
+    }
+  },
+  "firestore": {
+    "products": {
+      "schema": "Product",
+      "description": "Catalog products"
+    },
+    "orders": {
+      "schema": "Order",
+      "description": "Customer orders"
+    },
+    "settings": {
+      "schema": "Setting",
+      "description": "App settings"
+    },
+    "categories": {
+      "schema": "Category",
+      "description": "Product categories"
+    },
+    "variantTypes": {
+      "schema": "VariantType",
+      "description": "Product variant types"
+    },
+    "users": {
+      "schema": "User",
+      "description": "User profiles"
+    },
+    "favorites": {
+      "schema": {
+        "type": "object",
+        "properties": {
+          "uid": { "type": "string" },
+          "productId": { "type": "string" },
+          "createdAt": { "type": "string", "format": "date-time" }
+        },
+        "required": ["uid", "productId"]
+      },
+      "description": "User favorite products"
+    },
+    "notifications": {
+      "schema": "Notification",
+      "description": "User notifications"
+    }
+  }
+}

@@ -1,0 +1,99 @@
+rules_version = '2';
+service cloud.firestore {
+  match /databases/{database}/documents {
+    function isAuthenticated() {
+      return request.auth != null;
+    }
+
+    function isAdmin() {
+      return isAuthenticated() && 
+        (request.auth.token.get('email', '') == "workspace@traineando.com" && request.auth.token.get('email_verified', false) == true ||
+         (exists(/databases/$(database)/documents/users/$(request.auth.uid)) && 
+          get(/databases/$(database)/documents/users/$(request.auth.uid)).data.get('role', 'client') == 'admin'));
+    }
+
+    function isValidUser(data) {
+      return data.clientName is string && data.clientName.size() > 0 &&
+             (!('clientEmail' in data) || data.clientEmail is string) &&
+             (!('clientPhone' in data) || data.clientPhone is string) &&
+             (!('deliveryAddress' in data) || data.deliveryAddress is string) &&
+             (!('billingAddress' in data) || data.billingAddress is string) &&
+             (!('role' in data) || data.role in ['client', 'admin']) &&
+             (!('uid' in data) || data.uid is string) &&
+             (!('updatedAt' in data) || (data.updatedAt is timestamp || data.updatedAt is string));
+    }
+
+    function isValidOrder(data) {
+      return data.clientName is string &&
+             data.total is number &&
+             data.items is list &&
+             data.status in ['received', 'preparing', 'shipped', 'out_for_delivery', 'delivered', 'cancelled', 'pending', 'completed', 'processing', 'payment_pending'] &&
+             data.payment_status in ['pending', 'paid'];
+    }
+
+    function isValidProduct(data) {
+      return data.name is string && data.name.size() > 0 && data.name.size() < 100 &&
+             data.price is number && data.price >= 0 &&
+             data.category is string &&
+             data.unit is string &&
+             data.image is string &&
+             (!('description' in data) || data.description is string);
+    }
+
+    function isValidNotification(data) {
+      return data.userId is string &&
+             data.title is string && data.title.size() > 0 &&
+             data.message is string && data.message.size() > 0 &&
+             data.read is bool &&
+             (!('orderId' in data) || data.orderId is string) &&
+             (!('status' in data) || data.status is string);
+    }
+
+    match /users/{userId} {
+      allow read: if isAuthenticated() && (request.auth.uid == userId || (request.auth.uid != userId && isAdmin()));
+      allow create: if isAuthenticated() && request.auth.uid == userId && isValidUser(request.resource.data);
+      allow update: if isAuthenticated() && (request.auth.uid == userId || isAdmin()) && isValidUser(request.resource.data);
+    }
+
+    match /products/{productId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && isValidProduct(request.resource.data);
+    }
+
+    match /orders/{orderId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow create: if isAuthenticated() && isValidOrder(request.resource.data) && request.resource.data.uid == request.auth.uid;
+      allow update: if isAdmin() && isValidOrder(request.resource.data);
+      allow delete: if isAdmin();
+    }
+
+    match /settings/{settingId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /categories/{categoryId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin() && request.resource.data.name is string;
+    }
+
+    match /variantTypes/{typeId} {
+      allow read: if isAuthenticated();
+      allow write: if isAdmin();
+    }
+
+    match /favorites/{favoriteId} {
+      allow read: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+      allow create: if isAuthenticated() && request.resource.data.uid == request.auth.uid;
+      allow delete: if isAdmin() || (isAuthenticated() && resource.data.uid == request.auth.uid);
+    }
+
+    match /notifications/{notificationId} {
+      allow read: if isAuthenticated() && resource.data.userId == request.auth.uid;
+      allow create: if isAdmin() && isValidNotification(request.resource.data);
+      allow update: if isAuthenticated() && resource.data.userId == request.auth.uid && 
+                    request.resource.data.diff(resource.data).affectedKeys().hasOnly(['read']);
+      allow delete: if isAuthenticated() && resource.data.userId == request.auth.uid;
+    }
+  }
+}
